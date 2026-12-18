@@ -1,0 +1,20 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not post your WiFi or eduroam login or your ntfy topic.
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "And what did you expect?" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to see it }
+  - type: input
+    id: board
+    attributes: { label: Board and revision }
+  - type: input
+    id: network
+    attributes: { label: Network type, placeholder: "eduroam / home WiFi" }

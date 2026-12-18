@@ -1,0 +1,23 @@
+name: Hardware report
+description: Tell us how the clock runs on your board
+labels: [hardware]
+body:
+  - type: markdown
+    attributes:
+      value: Do not post your WiFi or eduroam login or your ntfy topic.
+  - type: input
+    id: board
+    attributes: { label: Board and revision, placeholder: "LilyGO TTGO T-Display v1.1, CH9102" }
+    validations: { required: true }
+  - type: input
+    id: computer
+    attributes: { label: Computer and browser, placeholder: "Windows 11, Chrome 131" }
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install?
+      options: [Install button on the page, esptool-js by hand, install.ps1, install.sh, Built from source]
+  - type: textarea
+    id: result
+    attributes: { label: What worked and what did not }
+    validations: { required: true }

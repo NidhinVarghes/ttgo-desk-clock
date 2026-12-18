@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk clock setup</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  :root { --gold:#f5c400; --bg:#111318; --card:#1b1e25; --text:#e9e9ea; --dim:#9aa0a8; --bad:#ff6b6b; --ok:#5ad17a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { color:var(--gold); font-weight:600; margin:0 0 6px; }
+  .sub { color:var(--dim); margin:0 0 24px; }
+  .card { background:var(--card); border-radius:12px; padding:20px; margin:0 0 18px; }
+  .card h2 { margin:0 0 10px; font-size:1.15em; }
+  .step { display:inline-block; background:var(--gold); color:#111; border-radius:50%; width:1.7em; height:1.7em; text-align:center; line-height:1.7em; font-weight:700; margin-right:8px; }
+  label { display:block; margin:12px 0 4px; color:var(--dim); font-size:.92em; }
+  input { width:100%; padding:10px 12px; font-size:1em; border-radius:8px; border:1px solid #333a45; background:#0d0f13; color:var(--text); }
+  button, esp-web-install-button button { background:var(--gold); color:#111; border:0; border-radius:8px; padding:12px 20px; font-size:1em; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #msg { margin-top:12px; min-height:1.4em; }
+  .bad { color:var(--bad); } .ok { color:var(--ok); }
+  small, .note { color:var(--dim); font-size:.88em; }
+  a { color:var(--gold); }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--dim); }
+  table { border-collapse:collapse; width:100%; } td { padding:6px 10px 6px 0; vertical-align:top; }
+  td:first-child { white-space:nowrap; } code { background:#0d0f13; padding:1px 5px; border-radius:4px; }
+  ol.note { padding-left:1.3em; } ol.note li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Desk clock setup</h1>
+  <p class="sub">Everything happens in this page: no Arduino IDE, no command line, the same steps on Windows, Mac and Linux.
+  Use <b>Chrome or Edge</b> on a computer (not Safari, Firefox or a phone). Plug the clock in with a USB cable that carries data.</p>
+
+  <div class="card">
+    <h2><span class="step">1</span>Install the clock software</h2>
+    <p>Click the button, pick the clock's port in the list, then <i>Install</i>. Takes about a minute. Only needed once.</p>
+    <esp-web-install-button manifest="manifest.json">
+      <span slot="unsupported" class="bad">This browser cannot talk to USB devices. Please open this page in Chrome or Edge on a computer.</span>
+      <span slot="not-allowed" class="bad">This page must be opened over https.</span>
+    </esp-web-install-button>
+    <details><summary>The clock does not show up in the list?</summary>
+      <p class="note">Try another USB cable first (many only carry power). Otherwise install the USB driver once, then reload this page:
+      Windows: <a href="https://www.wch-ic.com/downloads/CH343SER_ZIP.html" target="_blank" rel="noopener">WCH CH343SER</a> (unzip, run setup, INSTALL) ·
+      Mac: <a href="https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html" target="_blank" rel="noopener">WCH CH34XSER_MAC</a> (open the .pkg, allow it under System Settings › Privacy &amp; Security, restart) ·
+      boards with a CP2104 chip: <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">Silicon Labs CP210x</a>.
+      Installing a driver needs admin rights.</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>Save your eduroam login on the clock</h2>
+    <p>Also use this after an eduroam password change (step 1 is then not needed).</p>
+    <form id="f" autocomplete="off">
+      <label for="user">eduroam username</label>
+      <input id="user" placeholder="name@uos.de" autocapitalize="none" spellcheck="false" required>
+      <label for="pass">eduroam password</label>
+      <input id="pass" type="password" required>
+      <label for="pass2">password again</label>
+      <input id="pass2" type="password" required>
+      <label for="topic">ntfy topic for notifications <small>(optional)</small></label>
+      <input id="topic" autocapitalize="none" spellcheck="false">
+      <label for="splash">word on the start screen <small>(optional, max. 10 letters)</small></label>
+      <input id="splash" maxlength="10" placeholder="CLOCK">
+      <p><button id="go" type="submit">Send to clock</button></p>
+    </form>
+    <div id="msg"></div>
+    <p class="note">The login goes from this page straight over the USB cable to the clock. It is not sent to any server.
+    It is stored on the clock, where someone who has the clock could read it out.</p>
+  </div>
+
+  <p class="note">After that the clock joins eduroam by itself every time it gets power.
+  No computer at hand? Hold the clock's left button while plugging it in: it opens its own setup WiFi with a page for the login.</p>
+
+  <div class="card">
+    <h2>All files</h2>
+    <table>
+      <tr><td><a href="desk_clock_firmware.bin" download>desk_clock_firmware.bin</a></td><td>Complete firmware image (bootloader, partitions, program). Flash at address <b>0x0</b>.</td></tr>
+      <tr><td><a href="https://github.com/NidhinVarghes/ttgo-desk-clock/tree/main/firmware/ttgo_desk_clock_setup" target="_blank" rel="noopener">Source code</a></td><td>The Arduino sketch, to read, change and build yourself.</td></tr>
+      <tr><td><a href="manifest.json">manifest.json</a></td><td>Tells the Install button above which file goes where.</td></tr>
+      <tr><td><a href="https://github.com/NidhinVarghes/ttgo-desk-clock/archive/refs/heads/main.zip">Everything as a zip</a></td><td>The whole project in one download.</td></tr>
+    </table>
+    <details><summary>The Install button does not work? Flash by hand, still in the browser</summary>
+      <ol class="note">
+        <li>Download <a href="desk_clock_firmware.bin" download>desk_clock_firmware.bin</a>.</li>
+        <li>Open <a href="https://espressif.github.io/esptool-js/" target="_blank" rel="noopener">espressif.github.io/esptool-js</a> in Chrome or Edge.</li>
+        <li>Baudrate 921600, click <b>Connect</b>, pick the clock's port. No connection? Hold the clock's left button while you click Connect.</li>
+        <li>Flash Address <b>0x0</b>, choose the downloaded file, click <b>Program</b>. Wait for "Leaving...".</li>
+        <li>Unplug the clock, plug it in again, then do step 2 above.</li>
+      </ol>
+    </details>
+    <details><summary>Linux: the port is listed but cannot be opened?</summary>
+      <p class="note">Your user needs access to serial ports once: run <code>sudo usermod -aG dialout $USER</code> (Arch: group <code>uucp</code>), log out and in again. Chrome installed as a Snap or Flatpak may also need serial access allowed.</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Have a clock? Help improve it</h2>
+    <p>This is an open project (MIT licence). Hardware: a LilyGO TTGO T-Display (ESP32, 135x240 ST7789).</p>
+    <p><a href="https://github.com/NidhinVarghes/ttgo-desk-clock" target="_blank" rel="noopener">Project on GitHub</a> ·
+    <a href="https://github.com/NidhinVarghes/ttgo-desk-clock/issues/new/choose" target="_blank" rel="noopener">Report a problem or an idea</a> ·
+    <a href="https://github.com/NidhinVarghes/ttgo-desk-clock/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">How to contribute</a></p>
+  </div>
+</main>
+<script>
+const msg = (t, cls) => { const m = document.getElementById('msg'); m.textContent = t; m.className = cls || ''; };
+const hex = s => Array.from(new TextEncoder().encode(s)).map(b => b.toString(16).padStart(2, '0')).join('');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+if (!('serial' in navigator)) {
+  document.getElementById('go').disabled = true;
+  msg('This browser cannot talk to USB devices. Please use Chrome or Edge on a computer.', 'bad');
+}
+
+document.getElementById('f').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const v = id => document.getElementById(id).value;
+  const user = v('user').trim(), pass = v('pass'), topic = v('topic').trim(), splash = v('splash').trim();
+  if (!user || !pass) return msg('Please enter username and password.', 'bad');
+  if (pass !== v('pass2')) return msg('The two passwords are not the same.', 'bad');
+  if (user.length > 100 || pass.length > 100 || topic.length > 64) return msg('An entry is too long.', 'bad');
+
+  const line = `CFG1 edu|${hex(user)}||${hex(pass)}|${hex(topic)}|${hex(splash)}\n`;
+  const btn = document.getElementById('go'); btn.disabled = true;
+  let port, reader, got = '', stop = false;
+  try {
+    msg('Pick the clock in the list that opens…');
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    await port.setSignals({ dataTerminalReady: false, requestToSend: false });   // let the clock run normally
+    reader = port.readable.getReader();
+    const dec = new TextDecoder();
+    const readLoop = (async () => {
+      try { while (!stop) { const { value, done } = await reader.read(); if (done) break; got += dec.decode(value); } } catch (e) {}
+    })();
+    const writer = port.writable.getWriter();
+    msg('Sending to the clock…');
+    let result = null;
+    for (let i = 0; i < 20 && !result; i++) {
+      await writer.write(new TextEncoder().encode(line));
+      await sleep(1500);
+      if (got.includes('CFG-OK')) result = 'ok';
+      else { const e = got.match(/CFG-ERR (\w+)/); if (e) result = e[1]; }
+    }
+    writer.releaseLock();
+    stop = true; await reader.cancel(); await readLoop; reader.releaseLock();
+    if (result === 'ok') {
+      msg('Done. The clock restarts and joins eduroam. You can close this page.', 'ok');
+      document.getElementById('f').reset();
+    } else if (result) {
+      msg('The clock refused the login (' + result + '). Check the entries and try again.', 'bad');
+    } else {
+      msg('The clock did not answer. Has step 1 been done? Unplug it, plug it in again and try again.', 'bad');
+    }
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') msg('No port picked.', 'bad');
+    else msg('Error: ' + (e && e.message ? e.message : e), 'bad');
+  } finally {
+    try { if (port) await port.close(); } catch (e) {}
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

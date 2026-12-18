@@ -1,0 +1,33 @@
+name: Build firmware
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install core and library
+        run: |
+          pip install pyserial
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@2.0.17
+          arduino-cli lib install "TFT_eSPI@2.5.43"
+      - name: Select the TTGO T-Display setup in TFT_eSPI
+        run: |
+          f="$HOME/Arduino/libraries/TFT_eSPI/User_Setup_Select.h"
+          sed -i 's|^#include <User_Setup.h>|//#include <User_Setup.h>|' "$f"
+          sed -i 's|^//#include <User_Setups/Setup25_TTGO_T_Display.h>|#include <User_Setups/Setup25_TTGO_T_Display.h>|' "$f"
+          grep -n '^#include <User_Setups/Setup25_TTGO_T_Display.h>' "$f"
+      - name: Compile
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build firmware/ttgo_desk_clock_setup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk_clock_firmware
+          path: build/*.merged.bin
+          if-no-files-found: error
