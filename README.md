@@ -37,7 +37,7 @@ The display has themes: colours plus a small picture. Choose one on the setup pa
 
 ![The display themes](docs/themes/all.png)
 
-Themes are in the test version for now (second Install button on the page) until it has been tried on real clocks. To add a theme, edit `firmware/ttgo_desk_clock_setup/themes.h` (a colour line and one drawing function) and look at it on a PC, no clock needed: `python tools/preview/preview.py` (needs g++ and Pillow).
+To add a theme, edit `firmware/ttgo_desk_clock_setup/themes.h` (a colour line and one drawing function) and look at it on a PC, no clock needed: `python tools/preview/preview.py` (needs g++ and Pillow).
 
 ## Hardware
 - LilyGO TTGO T-Display v1.1: ESP32, 1.14 inch 135x240 ST7789 display, two buttons (GPIO0 left, GPIO35 right), USB-C.
@@ -71,7 +71,6 @@ The image that goes to address 0x0 is the merged one (`*.merged.bin`; if your bu
 | `firmware/ttgo_desk_clock_setup/themes.h` | Display themes |
 | `tools/preview/` | Draws the themes on a PC |
 | `people/` | One folder per clock: theme and start-screen word |
-| `beta/` | Test firmware image built by GitHub Actions |
 | `install.ps1`, `install.sh` | Terminal installers |
 
 ## Licence

@@ -43,14 +43,6 @@
       <span slot="unsupported" class="bad">This browser cannot talk to USB devices. Please open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed" class="bad">This page must be opened over https.</span>
     </esp-web-install-button>
-    <details id="betabox"><summary>Themes version (test)</summary>
-      <p class="note">Adds the display themes shown below. It is built automatically from the source and has not yet been tried on a real clock; the button above installs the tried version.</p>
-      <esp-web-install-button manifest="beta/manifest.json">
-        <button slot="activate">Install themes version</button>
-        <span slot="unsupported" class="bad">Please open this page in Chrome or Edge on a computer.</span>
-        <span slot="not-allowed" class="bad">This page must be opened over https.</span>
-      </esp-web-install-button>
-    </details>
     <details><summary>"Installation failed" or "Failed to initialize"?</summary>
       <p class="note">Hold the clock's <b>left button</b> while you click Install, and let go when the progress bar moves.
       If it breaks off part-way, the USB connection is unstable: use another cable, plugged straight into the computer (no hub), and close other programs or tabs that use the clock's port. A broken-off install does no harm; just install again.</p>
@@ -78,7 +70,7 @@
       <input id="topic" autocapitalize="none" spellcheck="false">
       <label for="splash">word on the start screen <small>(optional, max. 10 letters)</small></label>
       <input id="splash" maxlength="10" placeholder="CLOCK">
-      <label for="theme">look of the display <small>(needs the themes version, see below)</small></label>
+      <label for="theme">look of the display</label>
       <select id="theme"><option value="">keep as it is</option><option value="crown">Crown (classic)</option><option value="rock80s">80s rock band</option><option value="rosegold">Floral on rose gold</option><option value="chemist">Cool chemist</option><option value="safety">Lab safety</option><option value="shakti">Shakti</option><option value="engineer">Engineer's blueprint</option><option value="emotions">Emotions</option><option value="sunrise">Sunrise</option></select>
       <p><button id="go" type="submit">Send to clock</button></p>
     </form>
@@ -100,7 +92,6 @@
     <h2>All files</h2>
     <table>
       <tr><td><a href="desk_clock_firmware.bin" download>desk_clock_firmware.bin</a></td><td>Complete firmware image (bootloader, partitions, program). Flash at address <b>0x0</b>.</td></tr>
-      <tr><td><a href="beta/desk_clock_firmware.bin" download="desk_clock_firmware_themes.bin">themes version (test)</a></td><td>The same, with the display themes. Flash at address <b>0x0</b>.</td></tr>
       <tr><td><a href="https://github.com/NidhinVarghes/ttgo-desk-clock/tree/main/firmware/ttgo_desk_clock_setup" target="_blank" rel="noopener">Source code</a></td><td>The Arduino sketch, to read, change and build yourself.</td></tr>
       <tr><td><a href="manifest.json">manifest.json</a></td><td>Tells the Install button above which file goes where.</td></tr>
       <tr><td><a href="https://github.com/NidhinVarghes/ttgo-desk-clock/archive/refs/heads/main.zip">Everything as a zip</a></td><td>The whole project in one download.</td></tr>
@@ -148,7 +139,6 @@ if (/^[a-z0-9_-]{1,24}$/.test(who)) {
     const w = document.getElementById('who');
     w.textContent = 'Set up for ' + String(p.name || who) + ': the theme and the start-screen word are filled in below.';
     w.hidden = false;
-    document.getElementById('betabox').open = true;
   }).catch(() => {});
 }
 

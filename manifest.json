@@ -1,8 +1,16 @@
 {
   "name": "Desk clock",
-  "version": "2",
+  "version": "3",
   "new_install_prompt_erase": true,
   "builds": [
-    { "chipFamily": "ESP32", "parts": [ { "path": "desk_clock_firmware.bin", "offset": 0 } ] }
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "desk_clock_firmware.bin",
+          "offset": 0
+        }
+      ]
+    }
   ]
 }
