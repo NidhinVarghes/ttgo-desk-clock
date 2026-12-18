@@ -2,7 +2,7 @@
   TTGO T-Display desk clock with "very important only" notifications
   ------------------------------------------------------------------
   Board  : ESP32 Dev Module (LilyGO TTGO T-Display v1.1, 135x240 ST7789)
-  Core   : esp32 by Espressif 2.0.17
+  Core   : esp32 by Espressif 3.3.12
   Library: TFT_eSPI with User_Setups/Setup25_TTGO_T_Display.h selected
 
   What it does

@@ -16,7 +16,7 @@ jobs:
         run: |
           pip install pyserial esptool
           arduino-cli core update-index
-          arduino-cli core install esp32:esp32@2.0.17
+          arduino-cli core install esp32:esp32@3.3.12
           arduino-cli lib install "TFT_eSPI@2.5.43"
       - name: Select the TTGO T-Display setup in TFT_eSPI
         run: |

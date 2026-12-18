@@ -52,7 +52,7 @@ Themes are in the test version for now (second Install button on the page) until
 Send a test: `curl -H "Title: Test" -H "Priority: urgent" -d "Hello desk" https://ntfy.sh/<your topic>`
 
 ## Build from source
-- Arduino IDE or arduino-cli, board **ESP32 Dev Module**, core **esp32 by Espressif 2.0.17**.
+- Arduino IDE or arduino-cli, board **ESP32 Dev Module**, core **esp32 by Espressif 3.3.12**.
 - Library **TFT_eSPI 2.5.43**. In its `User_Setup_Select.h`, comment out `#include <User_Setup.h>` and enable `#include <User_Setups/Setup25_TTGO_T_Display.h>`.
 - Sketch: `firmware/ttgo_desk_clock_setup/ttgo_desk_clock_setup.ino`.
 
