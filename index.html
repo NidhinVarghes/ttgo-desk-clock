@@ -16,7 +16,7 @@
   .card h2 { margin:0 0 10px; font-size:1.15em; }
   .step { display:inline-block; background:var(--gold); color:#111; border-radius:50%; width:1.7em; height:1.7em; text-align:center; line-height:1.7em; font-weight:700; margin-right:8px; }
   label { display:block; margin:12px 0 4px; color:var(--dim); font-size:.92em; }
-  input { width:100%; padding:10px 12px; font-size:1em; border-radius:8px; border:1px solid #333a45; background:#0d0f13; color:var(--text); }
+  input, select { width:100%; padding:10px 12px; font-size:1em; border-radius:8px; border:1px solid #333a45; background:#0d0f13; color:var(--text); }
   button, esp-web-install-button button { background:var(--gold); color:#111; border:0; border-radius:8px; padding:12px 20px; font-size:1em; font-weight:600; cursor:pointer; }
   button:disabled { opacity:.5; cursor:default; }
   #msg { margin-top:12px; min-height:1.4em; }
@@ -32,6 +32,7 @@
 <body>
 <main>
   <h1>Desk clock setup</h1>
+  <p id="who" class="ok" hidden></p>
   <p class="sub">Everything happens in this page: no Arduino IDE, no command line, the same steps on Windows, Mac and Linux.
   Use <b>Chrome or Edge</b> on a computer (not Safari, Firefox or a phone). Plug the clock in with a USB cable that carries data.</p>
 
@@ -42,6 +43,14 @@
       <span slot="unsupported" class="bad">This browser cannot talk to USB devices. Please open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed" class="bad">This page must be opened over https.</span>
     </esp-web-install-button>
+    <details id="betabox"><summary>Themes version (test)</summary>
+      <p class="note">Adds the display themes shown below. It is built automatically from the source and has not yet been tried on a real clock; the button above installs the tried version.</p>
+      <esp-web-install-button manifest="beta/manifest.json">
+        <button slot="activate">Install themes version</button>
+        <span slot="unsupported" class="bad">Please open this page in Chrome or Edge on a computer.</span>
+        <span slot="not-allowed" class="bad">This page must be opened over https.</span>
+      </esp-web-install-button>
+    </details>
     <details><summary>The clock does not show up in the list?</summary>
       <p class="note">Try another USB cable first (many only carry power). Otherwise install the USB driver once, then reload this page:
       Windows: <a href="https://www.wch-ic.com/downloads/CH343SER_ZIP.html" target="_blank" rel="noopener">WCH CH343SER</a> (unzip, run setup, INSTALL) ·
@@ -65,6 +74,8 @@
       <input id="topic" autocapitalize="none" spellcheck="false">
       <label for="splash">word on the start screen <small>(optional, max. 10 letters)</small></label>
       <input id="splash" maxlength="10" placeholder="CLOCK">
+      <label for="theme">look of the display <small>(needs the themes version, see below)</small></label>
+      <select id="theme"><option value="">keep as it is</option><option value="crown">Crown (classic)</option><option value="rock80s">80s rock band</option><option value="rosegold">Floral on rose gold</option><option value="chemist">Cool chemist</option><option value="safety">Lab safety</option><option value="shakti">Shakti</option><option value="engineer">Engineer's blueprint</option><option value="emotions">Emotions</option><option value="sunrise">Sunrise</option></select>
       <p><button id="go" type="submit">Send to clock</button></p>
     </form>
     <div id="msg"></div>
@@ -76,9 +87,16 @@
   No computer at hand? Hold the clock's left button while plugging it in: it opens its own setup WiFi with a page for the login.</p>
 
   <div class="card">
+    <h2>Themes</h2>
+    <p>Choose one in step 2, or on the clock's own setup page. New themes are welcome: one small function each, and you can preview it on a PC without a clock.</p>
+    <a href="docs/themes/all.png" target="_blank"><img src="docs/themes/all.png" alt="The display themes" loading="lazy" style="width:100%;border-radius:8px"></a>
+  </div>
+
+  <div class="card">
     <h2>All files</h2>
     <table>
       <tr><td><a href="desk_clock_firmware.bin" download>desk_clock_firmware.bin</a></td><td>Complete firmware image (bootloader, partitions, program). Flash at address <b>0x0</b>.</td></tr>
+      <tr><td><a href="beta/desk_clock_firmware.bin" download="desk_clock_firmware_themes.bin">themes version (test)</a></td><td>The same, with the display themes. Flash at address <b>0x0</b>.</td></tr>
       <tr><td><a href="https://github.com/NidhinVarghes/ttgo-desk-clock/tree/main/firmware/ttgo_desk_clock_setup" target="_blank" rel="noopener">Source code</a></td><td>The Arduino sketch, to read, change and build yourself.</td></tr>
       <tr><td><a href="manifest.json">manifest.json</a></td><td>Tells the Install button above which file goes where.</td></tr>
       <tr><td><a href="https://github.com/NidhinVarghes/ttgo-desk-clock/archive/refs/heads/main.zip">Everything as a zip</a></td><td>The whole project in one download.</td></tr>
@@ -115,15 +133,30 @@ if (!('serial' in navigator)) {
   msg('This browser cannot talk to USB devices. Please use Chrome or Edge on a computer.', 'bad');
 }
 
+// A link such as  ...?for=johan  fills in that person's theme and start-screen word (people/johan/preset.json).
+const who = (new URLSearchParams(location.search).get('for') || '').toLowerCase();
+if (/^[a-z0-9_-]{1,24}$/.test(who)) {
+  fetch(`people/${who}/preset.json`).then(r => r.ok ? r.json() : null).then(p => {
+    if (!p) return;
+    const sel = document.getElementById('theme');
+    if ([...sel.options].some(o => o.value === p.theme)) sel.value = p.theme;
+    if (p.splash) document.getElementById('splash').value = String(p.splash).slice(0, 10);
+    const w = document.getElementById('who');
+    w.textContent = 'Set up for ' + String(p.name || who) + ': the theme and the start-screen word are filled in below.';
+    w.hidden = false;
+    document.getElementById('betabox').open = true;
+  }).catch(() => {});
+}
+
 document.getElementById('f').addEventListener('submit', async ev => {
   ev.preventDefault();
   const v = id => document.getElementById(id).value;
-  const user = v('user').trim(), pass = v('pass'), topic = v('topic').trim(), splash = v('splash').trim();
+  const user = v('user').trim(), pass = v('pass'), topic = v('topic').trim(), splash = v('splash').trim(), theme = v('theme');
   if (!user || !pass) return msg('Please enter username and password.', 'bad');
   if (pass !== v('pass2')) return msg('The two passwords are not the same.', 'bad');
   if (user.length > 100 || pass.length > 100 || topic.length > 64) return msg('An entry is too long.', 'bad');
 
-  const line = `CFG1 edu|${hex(user)}||${hex(pass)}|${hex(topic)}|${hex(splash)}\n`;
+  const line = `CFG1 edu|${hex(user)}||${hex(pass)}|${hex(topic)}|${hex(splash)}` + (theme ? `|${hex(theme)}` : '') + '\n';
   const btn = document.getElementById('go'); btn.disabled = true;
   let port, reader, got = '', stop = false;
   try {

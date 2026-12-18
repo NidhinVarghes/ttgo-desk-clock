@@ -32,6 +32,13 @@ Try another USB cable first: many only carry power. The board has a WCH CH9102 o
 | Linux | Driver is built in. Add yourself to the serial group once: `sudo usermod -aG dialout $USER`, then log in again |
 | Board with a CP2104 chip | [Silicon Labs CP210x driver](https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers) |
 
+## Themes
+The display has themes: colours plus a small picture. Choose one on the setup page. Each clock can also have a folder in [`people/`](people/) with its theme and start-screen word; the link `...?for=<folder>` fills them in.
+
+![The display themes](docs/themes/all.png)
+
+Themes are in the test version for now (second Install button on the page) until it has been tried on real clocks. To add a theme, edit `firmware/ttgo_desk_clock_setup/themes.h` (a colour line and one drawing function) and look at it on a PC, no clock needed: `python tools/preview/preview.py` (needs g++ and Pillow).
+
 ## Hardware
 - LilyGO TTGO T-Display v1.1: ESP32, 1.14 inch 135x240 ST7789 display, two buttons (GPIO0 left, GPIO35 right), USB-C.
 - Nothing else is needed. An enclosure is optional.
@@ -61,6 +68,10 @@ The image that goes to address 0x0 is the merged one (`*.merged.bin`; if your bu
 | `index.html`, `manifest.json` | The install and setup page (GitHub Pages) |
 | `desk_clock_firmware.bin` | Released firmware image that the page and the scripts install |
 | `firmware/ttgo_desk_clock_setup/` | Source |
+| `firmware/ttgo_desk_clock_setup/themes.h` | Display themes |
+| `tools/preview/` | Draws the themes on a PC |
+| `people/` | One folder per clock: theme and start-screen word |
+| `beta/` | Test firmware image built by GitHub Actions |
 | `install.ps1`, `install.sh` | Terminal installers |
 
 ## Licence

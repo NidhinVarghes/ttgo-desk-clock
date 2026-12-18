@@ -29,6 +29,7 @@
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <TFT_eSPI.h>
+#include "themes.h"   // colours and pictures of the display themes
 #include <time.h>
 
 
@@ -45,6 +46,7 @@
 // )PEM"
 
 #define DEFAULT_SPLASH        "CLOCK"
+#define DEFAULT_THEME         "crown"    // id of a theme in themes.h, used until one is chosen on the setup page
 #define AUTH_FAILS_FOR_SETUP  6          // rejected logins before the setup page opens ...
 #define OFFLINE_FOR_SETUP_MS  120000UL   // ... and only after this long without a connection
 #define PORTAL_TIMEOUT_MS     300000UL   // unused setup page closes and the clock tries the stored login again
@@ -78,7 +80,8 @@ unsigned long lastWifiTry = 0;
 unsigned long lastOnline = 0;
 volatile int authFails = 0;
 
-struct Config { bool eduroam; String ssid, ident, user, pass, topic, splash; } cfg;
+struct Config { bool eduroam; String ssid, ident, user, pass, topic, splash, theme; } cfg;
+int themeIdx = 0;                 // index into THEMES (themes.h)
 Preferences prefs;
 
 void loadConfig() {
@@ -90,11 +93,13 @@ void loadConfig() {
   cfg.pass    = prefs.isKey("pass")   ? prefs.getString("pass")   : String("");
   cfg.topic   = prefs.isKey("topic")  ? prefs.getString("topic")  : String("");
   cfg.splash  = prefs.isKey("splash") ? prefs.getString("splash") : String(DEFAULT_SPLASH);
+  cfg.theme   = prefs.isKey("theme")  ? prefs.getString("theme")  : String(DEFAULT_THEME);
+  themeIdx = themeIndex(cfg.theme.c_str());
   prefs.end();
 }
 
 void saveConfig(bool edu, const String &user, const String &ssid, const String &pass,
-                const String &topic, const String &splash) {
+                const String &topic, const String &splash, const String &theme) {
   prefs.begin("clock", false);
   prefs.putBool("edu", edu);
   prefs.putString("user", user);
@@ -102,6 +107,7 @@ void saveConfig(bool edu, const String &user, const String &ssid, const String &
   if (pass.length()) prefs.putString("pass", pass);      // empty = keep the stored password
   prefs.putString("topic", topic);
   prefs.putString("splash", splash.length() ? splash : String(DEFAULT_SPLASH));
+  if (theme.length()) prefs.putString("theme", THEMES[themeIndex(theme.c_str())].id);   // empty = keep the stored theme
   prefs.end();
 }
 
@@ -249,13 +255,13 @@ void checkSerialConfig() {
     String line = serialLine;
     serialLine = "";
     if (!line.startsWith("CFG1 ")) continue;
-    String f[6];
+    String f[7];
     int n = 0, start = 5;
-    for (int i = 5; i <= (int)line.length() && n < 6; i++) {
+    for (int i = 5; i <= (int)line.length() && n < 7; i++) {
       if (i == (int)line.length() || line[i] == '|') { f[n++] = line.substring(start, i); start = i + 1; }
     }
-    String user, ssid, pass, topic, splash;
-    if (n != 6 || !unhex(f[1], user) || !unhex(f[2], ssid) || !unhex(f[3], pass) || !unhex(f[4], topic) || !unhex(f[5], splash)) {
+    String user, ssid, pass, topic, splash, theme;
+    if (n < 6 || (n == 7 && !unhex(f[6], theme)) || theme.length() > 16 || !unhex(f[1], user) || !unhex(f[2], ssid) || !unhex(f[3], pass) || !unhex(f[4], topic) || !unhex(f[5], splash)) {
       Serial.println("CFG-ERR format"); continue;
     }
     bool edu = f[0] != "wifi";
@@ -264,7 +270,7 @@ void checkSerialConfig() {
       Serial.println("CFG-ERR length"); continue;
     }
     splash.toUpperCase();
-    saveConfig(edu, user, ssid, pass, topic, splash);
+    saveConfig(edu, user, ssid, pass, topic, splash, theme);
     Serial.println("CFG-OK");
     Serial.flush();
     delay(300);
@@ -287,7 +293,7 @@ String htmlEsc(const String &s) {
 String portalPage(const char *why) {
   String p = F("<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
                "<title>Clock setup</title><style>body{font-family:sans-serif;max-width:26em;margin:1em auto;padding:0 1em;background:#111;color:#eee}"
-               "input[type=text],input[type=password]{width:100%;padding:.6em;margin:.2em 0 .9em;box-sizing:border-box;font-size:1em}"
+               "input[type=text],input[type=password],select{width:100%;padding:.6em;margin:.2em 0 .9em;box-sizing:border-box;font-size:1em}"
                "button{width:100%;padding:.8em;font-size:1.1em;background:#fc0;border:0;border-radius:.3em}"
                "small{color:#aaa}h2{color:#fc0}fieldset{border:1px solid #444;margin:0 0 1em}</style></head><body><h2>Clock setup</h2><p>");
   p += htmlEsc(why);
@@ -306,7 +312,12 @@ String portalPage(const char *why) {
   p += htmlEsc(cfg.topic);
   p += F("\">Word on the start screen<input type=text name=splash maxlength=10 value=\"");
   p += htmlEsc(cfg.splash);
-  p += F("\"></fieldset><button>Save and restart</button></form>"
+  p += F("\">Look of the display<select name=theme>");
+  for (int i = 0; i < THEME_COUNT; i++) {
+    p += F("<option value=\""); p += THEMES[i].id; p += (i == themeIdx) ? F("\" selected>") : F("\">");
+    p += THEMES[i].label; p += F("</option>");
+  }
+  p += F("</select></fieldset><button>Save and restart</button></form>"
          "<p><small>The password is stored in the clock and can be read out by someone who has the clock.</small></p></body></html>");
   return p;
 }
@@ -331,12 +342,12 @@ void runPortal(const char *why) {
   web.on("/", HTTP_GET, [&]() { web.send(200, "text/html", portalPage(why)); });
   web.on("/save", HTTP_POST, [&]() {
     bool edu = web.arg("mode") != "wifi";
-    String user = web.arg("user"), ssid = web.arg("ssid"), pass = web.arg("pass"), topic = web.arg("topic"), splash = web.arg("splash");
+    String user = web.arg("user"), ssid = web.arg("ssid"), pass = web.arg("pass"), topic = web.arg("topic"), splash = web.arg("splash"), theme = web.arg("theme");
     user.trim(); ssid.trim(); topic.trim(); splash.trim(); splash.toUpperCase();
     if (user.length() > 100 || ssid.length() > 32 || pass.length() > 100 || topic.length() > 64 || splash.length() > 10) {
       web.send(400, "text/plain", "An entry is too long."); return;
     }
-    saveConfig(edu, user, ssid, pass, topic, splash);
+    saveConfig(edu, user, ssid, pass, topic, splash, theme);
     web.send(200, "text/html", F("<meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#111;color:#eee'><h2>Saved</h2>The clock restarts and connects now. If the login is wrong, this setup comes back after a few minutes."));
     saved = true;
   });
@@ -438,6 +449,18 @@ void drawCrown(int cx, int top, int w, int h) {
 
 // Start screen: crown, the stored start-screen word in spaced serif letters, one status line.
 void drawSplash(const char *status) {
+  const Theme &th = THEMES[themeIdx];
+  if (themeIdx != 0) {                       // themed: picture, the word in the middle, status below
+    tft.fillScreen(th.bg);
+    themeArt(tft, themeIdx);
+    tft.setTextPadding(0);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(th.time, th.bg);
+    tft.drawString(cfg.splash, 120, 56, 4);
+    tft.setTextColor(th.dim, th.bg);
+    tft.drawString(status, 120, 124, 2);
+    return;
+  }
   tft.fillScreen(TFT_BLACK);
   drawCrown(120, 10, 104, 50);
 
@@ -472,27 +495,28 @@ void drawSplash(const char *status) {
 void drawClock(bool full) {
   struct tm t;
   bool ok = getLocalTime(&t, 10);
+  const Theme &th = THEMES[themeIdx];
   if (full || (ok && !hadTime)) {
-    tft.fillScreen(TFT_BLACK);
-    drawCrown(120, 4, 44, 21);
+    tft.fillScreen(th.bg);
+    if (themeIdx == 0) drawCrown(120, 4, 44, 21); else themeArt(tft, themeIdx);
   }
   hadTime = ok;
 
   tft.setTextDatum(MC_DATUM);
   if (!ok) {
-    tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    tft.setTextPadding(240);
-    tft.drawString("waiting for time...", 120, 62, 4);
+    tft.setTextColor(th.time, th.bg);
+    tft.setTextPadding(140);                 // the text fields stay clear of the theme picture at the sides
+    tft.drawString("waiting...", 120, 54, 4);
   } else {
     char hm[8];
     strftime(hm, sizeof(hm), "%H:%M", &t);
-    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setTextColor(th.time, th.bg);
     tft.setTextPadding(tft.textWidth("88:88", 7));
     tft.drawString(hm, 120, 54, 7);
 
     char d[24];
     strftime(d, sizeof(d), "%a %d %b %Y", &t);
-    tft.setTextColor(GOLD_HI, TFT_BLACK);
+    tft.setTextColor(th.date, th.bg);
     tft.setTextPadding(240);
     tft.drawString(d, 120, 97, 4);
     lastMinute = t.tm_min;
@@ -500,26 +524,27 @@ void drawClock(bool full) {
 
   bool wifiOk = (WiFi.status() == WL_CONNECTED);
   tft.setTextPadding(240);
-  tft.setTextColor(wifiOk ? TFT_DARKGREY : TFT_RED, TFT_BLACK);
+  tft.setTextColor(wifiOk ? th.dim : (uint16_t)TFT_RED, th.bg);
   tft.drawString(wifiOk ? "online" : "NO WIFI", 120, 124, 2);
   lastWifiOk = wifiOk;
   tft.setTextPadding(0);
 }
 
 void drawAlert() {
-  tft.fillScreen(TFT_BLACK);
+  const Theme &th = THEMES[themeIdx];
+  tft.fillScreen(th.bg);
   tft.setTextPadding(0);
   tft.setTextDatum(TL_DATUM);
 
   String t = curTitle.length() ? curTitle : String("Notification");
   while (t.length() > 1 && tft.textWidth(t, 4) > 224) t.remove(t.length() - 1);
-  tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+  tft.setTextColor(th.title, th.bg);
   tft.drawString(t, 8, 8, 4);
 
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setTextColor(th.time, th.bg);
   drawWrapped(curMsg, 8, 40, 224, 2, 18, 4);
 
-  tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+  tft.setTextColor(th.dim, th.bg);
   tft.drawString("clears by itself", 8, 114, 2);
 }
 
@@ -583,7 +608,7 @@ void pollNtfy() {
 void setup() {
   Serial.setRxBufferSize(1024);
   Serial.begin(115200);
-  Serial.println("desk-clock fw 2 (send CFG1 line to store a login)");
+  Serial.println("desk-clock fw 3 (send CFG1 line to store a login)");
   pinMode(BTN_LEFT, INPUT_PULLUP);
   pinMode(BTN_RIGHT, INPUT);      // GPIO35 has an external pull-up on the board
 

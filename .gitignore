@@ -3,3 +3,4 @@ build/
 *.map
 .DS_Store
 secrets.h
+tools/preview/tmp*/

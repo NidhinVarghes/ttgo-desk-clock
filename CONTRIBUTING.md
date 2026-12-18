@@ -19,6 +19,9 @@ Please keep it to one topic per pull request, and keep one firmware for every cl
 
 `desk_clock_firmware.bin` in the repository root is the released image. Do not replace it in a pull request; the maintainer updates it for a release after a test on hardware.
 
+## Adding a display theme
+Themes live in `firmware/ttgo_desk_clock_setup/themes.h`: one line of colours in `THEMES` and one `art_<name>()` function that draws with simple shapes. Run `python tools/preview/preview.py` to see it on a PC (it writes `docs/themes/`), and include the new picture in the pull request. Also add the theme to the list in `index.html`. Do not copy characters, logos or artwork that belong to someone else.
+
 ## Ideas that would help
 - Time zone choice on the setup page (now fixed to Europe/Berlin).
 - Support for other boards, for example the T-Display S3.

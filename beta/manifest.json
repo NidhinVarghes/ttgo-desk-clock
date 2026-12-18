@@ -1,0 +1,16 @@
+{
+  "name": "Desk clock (themes test)",
+  "version": "3-test",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "desk_clock_firmware.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
