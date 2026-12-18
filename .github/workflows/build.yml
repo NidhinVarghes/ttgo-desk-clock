@@ -14,7 +14,7 @@ jobs:
       - uses: arduino/setup-arduino-cli@v2
       - name: Install core and library
         run: |
-          pip install pyserial
+          pip install pyserial esptool
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@2.0.17
           arduino-cli lib install "TFT_eSPI@2.5.43"
@@ -26,8 +26,17 @@ jobs:
           grep -n '^#include <User_Setups/Setup25_TTGO_T_Display.h>' "$f"
       - name: Compile
         run: arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build firmware/ttgo_desk_clock_setup
+      - name: Merge into one image for address 0x0
+        run: |
+          boot_app0=$(find "$HOME/.arduino15/packages/esp32/hardware" -name boot_app0.bin | head -1)
+          esptool.py --chip esp32 merge_bin -o build/desk_clock_firmware.bin --fill-flash-size 4MB \
+            0x1000 build/ttgo_desk_clock_setup.ino.bootloader.bin \
+            0x8000 build/ttgo_desk_clock_setup.ino.partitions.bin \
+            0xe000 "$boot_app0" \
+            0x10000 build/ttgo_desk_clock_setup.ino.bin
+          ls -l build/desk_clock_firmware.bin
       - uses: actions/upload-artifact@v4
         with:
           name: desk_clock_firmware
-          path: build/*.merged.bin
+          path: build/desk_clock_firmware.bin
           if-no-files-found: error

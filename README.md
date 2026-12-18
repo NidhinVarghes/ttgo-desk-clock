@@ -53,7 +53,7 @@ Send a test: `curl -H "Title: Test" -H "Priority: urgent" -d "Hello desk" https:
 arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build firmware/ttgo_desk_clock_setup
 ```
 
-`build/ttgo_desk_clock_setup.ino.merged.bin` is the image that goes to address 0x0. Every push and pull request is built by GitHub Actions; the image is attached to the run as an artifact, so a change can be tested without installing a toolchain.
+The image that goes to address 0x0 is the merged one (`*.merged.bin`; if your build does not write it, the merge command is in `.github/workflows/build.yml`). Every push and pull request is built by GitHub Actions; the image is attached to the run as an artifact, so a change can be tested without installing a toolchain.
 
 ## Files
 | Path | What |
